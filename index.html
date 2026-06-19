@@ -389,10 +389,12 @@ function up(){
     G.sq.forEach(s=>s.d--);
   }
   if(!waveA&&zombies.length===0&&(!G.sq||G.sq.length===0)){
-    if(G.wave<=WAVES.length){G.wave++;G.sun+=50;upPUI();setTimeout(()=>startW(),800);}
-    else if(zombies.length===0)win();
+    if(G.wave<WAVES.length){
+      G.wave++;G.sun+=50;upPUI();waveA=true;
+      setTimeout(()=>{waveA=false;startW();},1000);
+    } else if(G.wave>=WAVES.length){win();}
   }
-  if(waveA&&G.sq&&G.sq.length===0)waveA=false;
+  if(waveA&&G.sq&&G.sq.length===0&&zombies.length>0){waveA=false;}
 
   $('sunD').textContent=Math.floor(G.sun);
   $('waveD').textContent=`Wave ${G.wave}`;
@@ -439,12 +441,11 @@ function rst(){
   G={sun:150,kills:0,wave:1,phase:'play',sel:0,frame:0,sq:[]};
   plants=[];zombies=[];peas=[];suns=[];
   grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));
-  waveA=false;
   zomEl.innerHTML='';peaEl.innerHTML='';sunEl.innerHTML='';
   document.querySelectorAll('.cell').forEach(c=>c.innerHTML='');
   $('overlay').classList.remove('on');
   log('🌱 New game!');selP(0);
-  setTimeout(()=>startW(),500);
+  waveA=true;startW();
 }
 
 // ─── LOOP ────────────────────────────────────────────────────────────────
