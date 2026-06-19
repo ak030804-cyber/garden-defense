@@ -2,203 +2,190 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
-<title>GARDEN DEFENSE</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GARDEN WARS</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:#0b0b12;color:#d0d0e0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center}
-#app{width:100%;max-width:540px;padding:8px}
-canvas{display:block;width:100%;border-radius:12px;border:2px solid #2a2a3a;cursor:pointer;background:#3d7a2a;image-rendering:auto}
-.ui-bar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#14141e;border:1px solid #2a2a3a;border-radius:10px;margin-top:6px}
-.ui-bar .s{font-size:13px;color:#808098;display:flex;align-items:center;gap:4px}
-.ui-bar .s b{color:#e0e0f0;min-width:30px}
-.picker{display:flex;gap:6px;margin-top:6px;padding:4px 0}
-.pcard{flex:0 0 72px;padding:6px 2px;text-align:center;background:#14141e;border:2px solid #2a2a3a;border-radius:10px;cursor:pointer;transition:all .12s;user-select:none;position:relative}
-.pcard:hover{border-color:#ff8800}
-.pcard.on{border-color:#ff8800;background:#1e1e30;box-shadow:0 0 10px rgba(255,136,0,.2)}
-.pcard.no{opacity:.35;pointer-events:none}
-.pcard canvas{width:100%;height:36px;border:none;border-radius:0;background:transparent}
-.pcard .pn{font-size:9px;color:#9090a8;margin-top:1px}
-.pcard .pc{font-size:9px;color:#ffd700}
-.pcard .hotk{position:absolute;top:2px;left:4px;font-size:9px;color:#606080;font-weight:700}
-.log{background:#0a0a10;border:1px solid #1e1e2e;border-radius:8px;padding:6px 10px;height:32px;overflow:hidden;font-size:11px;color:#707088;line-height:20px;margin-top:6px}
+body{
+  background:#0a0a12;color:#d0d0e0;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+}
+#app{width:100%;max-width:560px;padding:10px;position:relative}
+
+/* ─── TOP BAR ─── */
+.top-bar{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 14px;margin-bottom:8px;
+  background:rgba(20,20,32,.8);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.06);border-radius:14px;
+}
+.top-bar > div{display:flex;align-items:center;gap:6px;font-size:14px;color:#a0a0b8}
+.top-bar b{color:#fff;min-width:28px;font-weight:700}
+
+/* ─── GAME FIELD ─── */
+.field{
+  position:relative;border-radius:14px;overflow:hidden;
+  background:linear-gradient(180deg,#3d8a2a,#2d6a1a);
+  border:2px solid rgba(255,255,255,.08);box-shadow:0 4px 30px rgba(0,0,0,.3);
+}
+
+/* path indicator */
+.field::after{
+  content:'';position:absolute;right:0;top:0;bottom:0;width:50px;
+  background:linear-gradient(90deg,transparent,rgba(80,50,20,.15));
+  pointer-events:none;z-index:1;
+}
+
+/* ─── ROWS ─── */
+.row{display:flex;position:relative;height:64px}
+.row:nth-child(odd){background:rgba(255,255,255,.03)}
+.cell{
+  flex:1;position:relative;border:1px solid rgba(255,255,255,.04);
+  display:flex;align-items:center;justify-content:center;
+  min-width:0;transition:background .15s;
+}
+.cell.hover{background:rgba(255,255,255,.08)}
+.cell .emoji{font-size:28px;line-height:1;transition:transform .15s;pointer-events:none}
+
+/* ─── ZOMBIE ANIMATION ─── */
+.zombie{
+  position:absolute;z-index:5;font-size:30px;line-height:1;
+  transition:left .08s linear;pointer-events:none;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.3));
+}
+.zombie.frozen{filter:drop-shadow(0 0 8px rgba(79,195,247,.6))}
+.zombie.eat{animation:nom .3s infinite}
+@keyframes nom{0%,100%{transform:scale(1)}50%{transform:scale(.85)}}
+
+/* ─── PEA FLIGHT ─── */
+.area{
+  position:absolute;top:0;left:0;right:0;bottom:0;z-index:3;pointer-events:none;
+  overflow:hidden;
+}
+.pea{
+  position:absolute;z-index:4;pointer-events:none;
+  width:10px;height:10px;border-radius:50%;
+  background:radial-gradient(circle at 30% 30%,#a5d6a7,#4caf50);
+  box-shadow:0 0 6px rgba(76,175,80,.5);
+  transition:left .04s linear;
+}
+.pea.snow{
+  background:radial-gradient(circle at 30% 30%,#e3f2fd,#4fc3f7);
+  box-shadow:0 0 6px rgba(79,195,247,.5);
+}
+
+/* ─── SUNS ─── */
+.sun{
+  position:absolute;z-index:10;cursor:pointer;
+  font-size:28px;line-height:1;pointer-events:auto;
+  filter:drop-shadow(0 0 10px rgba(255,215,0,.5));
+  transition:top .08s linear,opacity .3s;
+  animation:glow 1.5s infinite alternate;
+}
+@keyframes glow{
+  0%{filter:drop-shadow(0 0 6px rgba(255,215,0,.3));transform:scale(.95)}
+  100%{filter:drop-shadow(0 0 14px rgba(255,215,0,.6));transform:scale(1.05)}
+}
+
+/* ─── PICKER ─── */
+.picker{
+  display:flex;gap:6px;margin-top:8px;overflow-x:auto;
+  padding:2px 0;-webkit-overflow-scrolling:touch;
+}
+.picker::-webkit-scrollbar{height:2px}
+.picker::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+.pc{
+  flex:0 0 76px;padding:8px 4px;text-align:center;
+  background:rgba(20,20,32,.6);border:2px solid rgba(255,255,255,.06);
+  border-radius:12px;cursor:pointer;transition:all .15s;user-select:none;
+  backdrop-filter:blur(6px);position:relative;
+}
+.pc:hover{border-color:rgba(255,136,0,.4)}
+.pc.on{border-color:#ff8800;background:rgba(255,136,0,.1);box-shadow:0 0 16px rgba(255,136,0,.15)}
+.pc.no{opacity:.35;pointer-events:none}
+.pc .e{font-size:26px;line-height:1.2}
+.pc .nm{font-size:9px;color:#9090a8;margin-top:2px}
+.pc .co{font-size:9px;color:#ffd700}
+.pc .hk{position:absolute;top:3px;left:6px;font-size:9px;color:#606080;font-weight:700}
+
+/* ─── LOG ─── */
+.log{
+  background:rgba(10,10,16,.6);backdrop-filter:blur(6px);
+  border:1px solid rgba(255,255,255,.04);border-radius:10px;
+  padding:6px 12px;height:30px;overflow:hidden;margin-top:6px;
+  font-size:11px;color:#808098;line-height:18px;
+}
 .log div:last-child{color:#e0d0a0}
-.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);align-items:center;justify-content:center;z-index:999}
+
+/* ─── OVERLAY ─── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);align-items:center;justify-content:center;z-index:999}
 .overlay.on{display:flex}
-.ocard{background:#16161e;border:1px solid #2a2a3a;border-radius:16px;padding:28px 22px;text-align:center;max-width:320px;width:90%}
-.ocard h2{font-size:26px;margin-bottom:6px}
-.ocard p{color:#808098;font-size:14px;margin-bottom:14px;line-height:1.5}
-.btn{padding:10px 24px;border-radius:10px;background:#1a1a2a;border:1px solid #2a2a3a;color:#d0d0e0;font-size:14px;font-weight:600;cursor:pointer}
-.btn-p{background:linear-gradient(135deg,#e65100,#ff8800);border:none;color:#fff}
-.btn-p:hover{box-shadow:0 0 16px rgba(255,136,0,.3)}
+.oc{background:#16161e;border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:32px 24px;text-align:center;max-width:320px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.oc h2{font-size:28px;margin-bottom:6px}
+.oc p{color:#808098;font-size:14px;margin-bottom:16px;line-height:1.5}
+.btn{padding:12px 28px;border-radius:12px;border:none;color:#fff;font-size:15px;font-weight:600;cursor:pointer;background:linear-gradient(135deg,#e65100,#ff8800);box-shadow:0 4px 16px rgba(255,136,0,.2);transition:all .15s}
+.btn:hover{box-shadow:0 6px 24px rgba(255,136,0,.3);transform:translateY(-1px)}
+
+/* ─── HP OVERLAY ON PLANTS ─── */
+.hp-bar{
+  position:absolute;bottom:2px;left:10%;width:80%;height:3px;
+  background:rgba(0,0,0,.4);border-radius:2px;overflow:hidden;pointer-events:none;
+}
+.hp-bar .f{height:100%;border-radius:2px;transition:width .3s}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:400px){
+  .row{height:56px}
+  .pc{flex:0 0 66px}
+  .pc .e{font-size:22px}
+}
 </style>
 </head>
 <body>
-<div id="app"><canvas id="gc" width="540" height="360"></canvas>
-<div class="ui-bar"><div class="s">☀️<b id="sunD">150</b></div><div class="s">🧟 <b id="waveD">Wave 1</b></div><div class="s">🪦<b id="killD">0</b></div></div>
-<div class="picker" id="picker"></div>
-<div class="log" id="logB"><div>🌱 Plant your defense!</div></div></div>
-<div class="overlay" id="overlay"><div class="ocard"><h2 id="ovT">🎉</h2><p id="ovD">...</p><button class="btn btn-p" id="ovB" onclick="rst()">↺ PLAY AGAIN</button></div></div>
+<div id="app">
+  <div class="top-bar">
+    <div>☀️ <b id="sunD">150</b></div>
+    <div>🌊 <b id="waveD">Wave 1</b></div>
+    <div>🪦 <b id="killD">0</b></div>
+  </div>
+
+  <div class="field" id="field">
+    <div id="rows"></div>
+    <div class="area" id="peaArea"></div>
+    <div id="sunArea"></div>
+    <div id="zombieLayer"></div>
+  </div>
+
+  <div class="picker" id="picker"></div>
+  <div class="log" id="logB"><div>🌱 Click a plant, then click the lawn to place it.</div></div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="oc"><h2 id="ovT">🎉</h2><p id="ovD">...</p><button class="btn" id="ovB" onclick="rst()">↺ PLAY AGAIN</button></div>
+</div>
 
 <script>
-// ═══════════════════════════════════════════════════════════════════════════
-//  GARDEN DEFENSE  —  Full Sprite Edition
-// ═══════════════════════════════════════════════════════════════════════════
-const gc=document.getElementById('gc'),ctx=gc.getContext('2d');
-const W=540,H=360,COLS=9,ROWS=5,CW=W/COLS,CH=H/ROWS;
+// ═════════════════════════════════════════════════════════════════════════
+//  GARDEN WARS  —  Pure CSS/HTML Edition
+// ═════════════════════════════════════════════════════════════════════════
+const ROWS=5,COLS=9;
+const $=id=>document.getElementById(id);
 
-// ─── SPRITE DRAWING ──────────────────────────────────────────────────────
-const SPR={};
-SPR.drawPeaShooter=function(ctx,x,y,s){
-  const sc=s||1;const sz=20*sc;
-  // pot
-  ctx.fillStyle='#8d6e63';ctx.beginPath();ctx.ellipse(x,y+6*sc,14*sc,8*sc,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#6d4c41';ctx.beginPath();ctx.ellipse(x,y+8*sc,12*sc,6*sc,0,0,Math.PI*2);ctx.fill();
-  // stem
-  ctx.strokeStyle='#388e3c';ctx.lineWidth=3*sc;ctx.beginPath();ctx.moveTo(x,y+4*sc);ctx.lineTo(x,y-14*sc);ctx.stroke();
-  // head
-  ctx.fillStyle='#4caf50';ctx.beginPath();ctx.ellipse(x,y-18*sc,12*sc,12*sc,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#388e3c';ctx.beginPath();ctx.ellipse(x-2*sc,y-22*sc,6*sc,4*sc,-.2,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.ellipse(x+4*sc,y-22*sc,6*sc,4*sc,.2,0,Math.PI*2);ctx.fill();
-  // eyes
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-5*sc,y-20*sc,3*sc,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.arc(x+5*sc,y-20*sc,3*sc,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#1b5e20';ctx.beginPath();ctx.arc(x-5*sc,y-20*sc,1.8*sc,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.arc(x+5*sc,y-20*sc,1.8*sc,0,Math.PI*2);ctx.fill();
-  // mouth/cannon
-  ctx.fillStyle='#388e3c';ctx.beginPath();ctx.ellipse(x+12*sc,y-16*sc,6*sc,4*sc,.1,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#2e7d32';ctx.beginPath();ctx.ellipse(x+16*sc,y-16*sc,4*sc,3*sc,.1,0,Math.PI*2);ctx.fill();
-};
-
-SPR.drawSunflower=function(ctx,x,y,s){
-  const sc=s||1;
-  // pot
-  ctx.fillStyle='#8d6e63';ctx.beginPath();ctx.ellipse(x,y+4*sc,13*sc,7*sc,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#6d4c41';ctx.beginPath();ctx.ellipse(x,y+6*sc,11*sc,5*sc,0,0,Math.PI*2);ctx.fill();
-  // stem
-  ctx.strokeStyle='#2e7d32';ctx.lineWidth=3*sc;ctx.beginPath();ctx.moveTo(x,y+2*sc);ctx.lineTo(x,y-14*sc);ctx.stroke();
-  // petals
-  const pet=8;
-  for(let i=0;i<pet;i++){
-    const a=i/pet*Math.PI*2+G.frame*.02;
-    ctx.fillStyle='#ffeb3b';ctx.shadowColor='#ffeb3b';ctx.shadowBlur=6*sc;
-    ctx.beginPath();ctx.ellipse(x+Math.cos(a)*14*sc,y-18*sc+Math.sin(a)*14*sc,7*sc,4*sc,a,0,Math.PI*2);ctx.fill();
-  }
-  ctx.shadowBlur=0;
-  // center
-  ctx.fillStyle='#5d4037';ctx.beginPath();ctx.arc(x,y-18*sc,9*sc,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#795548';ctx.beginPath();ctx.arc(x,y-20*sc,5*sc,0,Math.PI*2);ctx.fill();
-  // eyes
-  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(x-3*sc,y-19*sc,1.5*sc,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.arc(x+3*sc,y-19*sc,1.5*sc,0,Math.PI*2);ctx.fill();
-  // smile
-  ctx.strokeStyle='#3e2723';ctx.lineWidth=1.5*sc;ctx.beginPath();ctx.arc(x,y-15*sc,4*sc,0,Math.PI);ctx.stroke();
-};
-
-SPR.drawWallnut=function(ctx,x,y,s,hp,mhp){
-  const sc=s||1;const sh=hp/mhp;
-  // body
-  ctx.fillStyle='#8d6e63';ctx.shadowColor='#6d4c41';ctx.shadowBlur=4*sc;
-  ctx.beginPath();ctx.ellipse(x,y,16*sc,22*sc,0,0,Math.PI*2);ctx.fill();
-  ctx.shadowBlur=0;
-  // shell lines
-  ctx.strokeStyle='#6d4c41';ctx.lineWidth=1.5*sc;
-  ctx.beginPath();ctx.arc(x-6*sc,y-8*sc,6*sc,-.6,.6);ctx.stroke();
-  ctx.beginPath();ctx.arc(x+6*sc,y-8*sc,6*sc,2.5,3.7);ctx.stroke();
-  ctx.beginPath();ctx.arc(x,y-4*sc,8*sc,-.3,.3);ctx.stroke();
-  // face
-  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(x-5*sc,y-4*sc,1.8*sc,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.arc(x+5*sc,y-4*sc,1.8*sc,0,Math.PI*2);ctx.fill();
-  // mouth (shows damage)
-  ctx.strokeStyle='#000';ctx.lineWidth=1.5*sc;
-  ctx.beginPath();ctx.arc(x,y+2*sc,5*sc,0.2,Math.PI-0.2);ctx.stroke();
-  // crack lines when damaged
-  if(sh<.6){
-    ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=2*sc;
-    ctx.beginPath();ctx.moveTo(x-8*sc,y+8*sc);ctx.lineTo(x-4*sc,y+12*sc);ctx.lineTo(x+2*sc,y+10*sc);ctx.stroke();
-  }
-  if(sh<.3){
-    ctx.beginPath();ctx.moveTo(x-2*sc,y+10*sc);ctx.lineTo(x+6*sc,y+14*sc);ctx.stroke();
-  }
-};
-
-SPR.drawSnowPea=function(ctx,x,y,s){
-  const sc=s||1;
-  // frozen pot
-  ctx.fillStyle='#90caf9';ctx.beginPath();ctx.ellipse(x,y+6*sc,14*sc,8*sc,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#64b5f6';ctx.beginPath();ctx.ellipse(x,y+8*sc,12*sc,6*sc,0,0,Math.PI*2);ctx.fill();
-  // stem
-  ctx.strokeStyle='#4fc3f7';ctx.lineWidth=3*sc;ctx.beginPath();ctx.moveTo(x,y+4*sc);ctx.lineTo(x,y-14*sc);ctx.stroke();
-  // head (icy)
-  ctx.fillStyle='#b3e5fc';ctx.beginPath();ctx.ellipse(x,y-18*sc,12*sc,12*sc,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#81d4fa';ctx.beginPath();ctx.ellipse(x-2*sc,y-22*sc,6*sc,4*sc,-.2,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.ellipse(x+4*sc,y-22*sc,6*sc,4*sc,.2,0,Math.PI*2);ctx.fill();
-  // icy sparkle
-  ctx.fillStyle='rgba(255,255,255,.4)';ctx.beginPath();ctx.arc(x-4*sc,y-24*sc,2*sc,0,Math.PI*2);ctx.fill();
-  // eyes
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-5*sc,y-20*sc,3*sc,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.arc(x+5*sc,y-20*sc,3*sc,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#1565c0';ctx.beginPath();ctx.arc(x-6*sc,y-20*sc,1.5*sc,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.arc(x+4*sc,y-20*sc,1.5*sc,0,Math.PI*2);ctx.fill();
-  // mouth
-  ctx.fillStyle='#81d4fa';ctx.beginPath();ctx.ellipse(x+12*sc,y-16*sc,6*sc,4*sc,.1,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#4fc3f7';ctx.beginPath();ctx.ellipse(x+16*sc,y-16*sc,4*sc,3*sc,.1,0,Math.PI*2);ctx.fill();
-};
-
-SPR.drawZombie=function(ctx,x,y,s,type){
-  const sc=s||1;
-  const skin='#7cb342',eye='#ef5350',pants='#455a64';
-  // body
-  ctx.fillStyle='#5d4037';ctx.beginPath();ctx.ellipse(x,y+6*sc,10*sc,14*sc,0,0,Math.PI*2);ctx.fill();
-  // arms
-  ctx.strokeStyle=skin;ctx.lineWidth=4*sc;
-  ctx.beginPath();ctx.moveTo(x-10*sc,y+2*sc);ctx.lineTo(x-18*sc,y+10*sc);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(x+10*sc,y+2*sc);ctx.lineTo(x+18*sc,y+8*sc);ctx.stroke();
-  // head
-  ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(x,y-16*sc,11*sc,11*sc,0,0,Math.PI*2);ctx.fill();
-  // hair
-  ctx.fillStyle='#4e342e';ctx.beginPath();ctx.ellipse(x,y-24*sc,10*sc,5*sc,.1,Math.PI,0);ctx.fill();
-  // eyes
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-4*sc,y-18*sc,3*sc,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.arc(x+4*sc,y-18*sc,3*sc,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=eye;ctx.beginPath();ctx.arc(x-4*sc,y-18*sc,1.5*sc,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.arc(x+4*sc,y-18*sc,1.5*sc,0,Math.PI*2);ctx.fill();
-  // mouth
-  ctx.fillStyle='#4e342e';ctx.beginPath();ctx.arc(x,y-12*sc,4*sc,0,Math.PI);ctx.fill();
-  // pants
-  ctx.fillStyle=pants;ctx.fillRect(x-8*sc,y+16*sc,16*sc,10*sc);
-  // shoes
-  ctx.fillStyle='#3e2723';ctx.fillRect(x-10*sc,y+24*sc,8*sc,6*sc);ctx.fillRect(x+2*sc,y+24*sc,8*sc,6*sc);
-
-  // accessories
-  if(type==='cone'){
-    ctx.fillStyle='#ff9800';ctx.beginPath();ctx.moveTo(x,y-30*sc);ctx.lineTo(x-10*sc,y-20*sc);ctx.lineTo(x+10*sc,y-20*sc);ctx.closePath();ctx.fill();
-    ctx.strokeStyle='#e65100';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y-30*sc);ctx.lineTo(x-10*sc,y-20*sc);ctx.lineTo(x+10*sc,y-20*sc);ctx.closePath();ctx.stroke();
-  }
-  if(type==='bucket'){
-    ctx.fillStyle='#90a4ae';ctx.fillRect(x-12*sc,y-30*sc,24*sc,12*sc);
-    ctx.fillStyle='#78909c';ctx.fillRect(x-13*sc,y-22*sc,26*sc,3*sc);
-  }
-  if(type==='flag'){
-    ctx.strokeStyle='#795548';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+2*sc,y-28*sc);ctx.lineTo(x+2*sc,y-38*sc);ctx.stroke();
-    ctx.fillStyle='#f44336';ctx.beginPath();ctx.moveTo(x+2*sc,y-38*sc);ctx.lineTo(x+14*sc,y-34*sc);ctx.lineTo(x+2*sc,y-30*sc);ctx.closePath();ctx.fill();
-  }
-};
-
-// ─── PLANT TYPES ─────────────────────────────────────────────────────────
+// ─── PLANT TYPES ────────────────────────────────────────────────────────
 const PT=[
-  {id:'pea',n:'Peashooter',cost:100,hp:100,dmg:20,rate:38,type:'pea',draw:SPR.drawPeaShooter},
-  {id:'sun',n:'Sunflower',cost:50,hp:80,rate:160,type:'sun',draw:SPR.drawSunflower},
-  {id:'wall',n:'Wall-nut',cost:50,hp:400,rate:0,type:'wall',draw:SPR.drawWallnut},
-  {id:'snow',n:'Snow Pea',cost:175,hp:100,dmg:15,rate:44,type:'snow',draw:SPR.drawSnowPea},
+  {id:'pea',n:'Peashooter',e:'🫛',cost:100,hp:100,dmg:20,rate:40,type:'pea'},
+  {id:'sun',n:'Sunflower',e:'🌻',cost:50,hp:80,rate:150,type:'sun'},
+  {id:'wall',n:'Wall-nut',e:'🥜',cost:50,hp:400,rate:0,type:'wall'},
+  {id:'snow',n:'Snow Pea',e:'❄️',cost:175,hp:100,dmg:15,rate:44,type:'snow'},
 ];
-const HOTKEYS=['1','2','3','4'];
+const HK=['1','2','3','4'];
 
 const ZT={
-  basic:{n:'Zombie',hp:100,dmg:20,sp:.4,c:'#7cb342'},
-  cone:{n:'Conehead',hp:200,dmg:25,sp:.35,c:'#ff9800'},
-  bucket:{n:'Buckethead',hp:400,dmg:30,sp:.3,c:'#90a4ae'},
-  flag:{n:'Flag Zombie',hp:100,dmg:20,sp:.55,c:'#f44336'},
+  basic:{e:'🧟',n:'Zombie',hp:100,dmg:20,sp:.6},
+  cone:{e:'🧟‍♂️',n:'Conehead',hp:200,dmg:25,sp:.5},
+  bucket:{e:'🧟‍♀️',n:'Buckethead',hp:400,dmg:30,sp:.4},
+  flag:{e:'🚩',n:'Flag Zombie',hp:100,dmg:20,sp:.8},
 };
 
 const WAVES=[
@@ -212,27 +199,125 @@ const WAVES=[
 
 // ─── STATE ───────────────────────────────────────────────────────────────
 let G={sun:150,kills:0,wave:1,phase:'play',sel:0,frame:0};
-let P=[],Z=[],PE=[],SU=[],GR=[];
+let plants=[],zombies=[],peas=[],suns=[],grid=[];
 let wq=null,waveA=false;
 
-// ─── HELPERS ─────────────────────────────────────────────────────────────
-const $=id=>document.getElementById(id);
-const lb=$('logB');
+// ─── DOM REFS ────────────────────────────────────────────────────────────
+const rowsEl=$('rows'),peaEl=$('peaArea'),sunEl=$('sunArea'),zomEl=$('zombieLayer'),lb=$('logB');
+
 function log(m){const d=document.createElement('div');d.textContent='> '+m;lb.appendChild(d);while(lb.children.length>3)lb.removeChild(lb.firstChild);}
 function shf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}}
 
-class PPlant{constructor(id,r,c){const t=PT.find(p=>p.id===id);Object.assign(this,t);this.r=r;this.c=c;this.hp=t.hp;this.mh=t.hp;this.x=c*CW+CW/2;this.y=r*CH+CH/2;this.t=0;}}
-class PZomb{constructor(t,r){const z=ZT[t];Object.assign(this,z);this.r=r;this.t=t;this.hp=z.hp;this.mh=z.hp;this.x=W+Math.random()*80;this.y=r*CH+CH/2;this.sp=z.sp*(.8+Math.random()*.4);this.et=0;this.fz=0;this.an=0;this.eg=false;}}
-class PPea{constructor(x,y,r,d,ty){this.x=x;this.y=y;this.r=r;this.d=d;this.ty=ty||'pea';this.sp=4.5;}}
-class PSun{constructor(x,y,ty){this.x=x;this.y=y;this.ty=ty||20+Math.random()*180;this.fg=true;this.vy=1;this.lf=500;this.v=25;}}
+// ─── BUILD FIELD ─────────────────────────────────────────────────────────
+function buildField(){
+  rowsEl.innerHTML='';
+  for(let r=0;r<ROWS;r++){
+    const row=document.createElement('div');row.className='row';row.dataset.r=r;
+    for(let c=0;c<COLS;c++){
+      const cell=document.createElement('div');cell.className='cell';cell.dataset.r=r;cell.dataset.c=c;
+      cell.addEventListener('click',()=>place(r,c));
+      row.appendChild(cell);
+    }
+    rowsEl.appendChild(row);
+  }
+  // click sun layer to collect
+  sunEl.addEventListener('click',e=>{
+    const t=e.target;
+    if(t.classList.contains('sun')){
+      const idx=parseInt(t.dataset.idx);
+      const s=suns[idx];
+      if(s){G.sun+=s.v;suns.splice(idx,1);t.remove();reindexSuns();$('sunD').textContent=Math.floor(G.sun);}
+    }
+  });
+}
+
+function reindexSuns(){
+  document.querySelectorAll('.sun').forEach((el,i)=>{el.dataset.idx=i;if(suns[i])suns[i].el=el;});
+}
+
+// ─── PLACE PLANT ─────────────────────────────────────────────────────────
+function place(r,c){
+  if(G.phase==='over'||G.sel<0)return;
+  if(grid[r][c])return;
+  const pt=PT[G.sel];
+  if(G.sun<pt.cost){log('❌ Not enough sun!');return;}
+  G.sun-=pt.cost;$('sunD').textContent=Math.floor(G.sun);upPUI();
+
+  const p={id:pt.id,e:pt.e,hp:pt.hp,mh:pt.hp,r,c,type:pt.type,dmg:pt.dmg||0,rate:pt.rate||0,t:0};
+  plants.push(p);grid[r][c]=p;
+
+  const cell=document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+  cell.innerHTML=`<span class="emoji">${pt.e}</span><div class="hp-bar"><div class="f" style="width:100%;background:#4caf50"></div></div>`;
+  log(`🌱 ${pt.n} planted!`);
+}
+
+function updatePlantHP(p){
+  const cell=document.querySelector(`.cell[data-r="${p.r}"][data-c="${p.c}"]`);
+  if(!cell)return;
+  const bar=cell.querySelector('.hp-bar .f');
+  if(!bar)return;
+  const sh=p.hp/p.mh;
+  bar.style.width=Math.max(0,sh*100)+'%';
+  bar.style.background=sh>.5?'#4caf50':sh>.25?'#ff9800':'#f44336';
+  if(p.hp<=0){removePlant(p);}
+}
+
+function removePlant(p){
+  const cell=document.querySelector(`.cell[data-r="${p.r}"][data-c="${p.c}"]`);
+  if(cell)cell.innerHTML='';
+  grid[p.r][p.c]=null;
+  const idx=plants.indexOf(p);if(idx>=0)plants.splice(idx,1);
+}
+
+// ─── SPAWN ZOMBIE ────────────────────────────────────────────────────────
+function spawnZ(t,r){
+  const zt=ZT[t];
+  const z={t,e:zt.e,hp:zt.hp,mh:zt.hp,dmg:zt.dmg,sp:zt.sp*(.85+Math.random()*.3),r,et:0,fz:0,eg:false,el:null};
+  zombies.push(z);
+  const el=document.createElement('div');el.className='zombie';
+  if(t==='cone')el.textContent='🧟‍♂️';else if(t==='bucket')el.textContent='🧟‍♀️';else if(t==='flag')el.textContent='🚩';else el.textContent='🧟';
+  el.style.top=(r*64+12)+'px';el.style.left='100%';el.dataset.ai=zombies.length-1;
+  zomEl.appendChild(el);z.el=el;
+}
+
+function updateZombiePos(z){
+  if(!z.el)return;
+  const field=$('field');
+  const fw=field.offsetWidth;
+  const px=(z.x/fw*100);
+  z.el.style.left=px+'%';
+  z.el.style.top=(z.r*64+12)+'px';
+  if(z.fz>0)z.el.classList.add('frozen');else z.el.classList.remove('frozen');
+  if(z.eg)z.el.classList.add('eat');else z.el.classList.remove('eat');
+}
+
+// ─── PEA ─────────────────────────────────────────────────────────────────
+function firePea(r,x,y,dmg,type){
+  const el=document.createElement('div');el.className='pea'+(type==='snow'?' snow':'');
+  el.style.top=(r*64+27)+'px';el.style.left=(x)+'px';
+  peaEl.appendChild(el);
+  const p={el,r,dmg,type,x,sp:5};
+  peas.push(p);
+}
+
+// ─── SUN ─────────────────────────────────────────────────────────────────
+function dropSun(x,y,targetY){
+  const el=document.createElement('div');el.className='sun';el.textContent='☀️';
+  const idx=suns.length;
+  el.dataset.idx=idx;
+  el.style.left=x+'px';el.style.top='-30px';
+  sunEl.appendChild(el);
+  const s={el,x,y:0,ty:targetY||(50+Math.random()*120),fg:true,vy:1,lf:500,v:25};
+  suns.push(s);
+}
 
 // ─── WAVES ───────────────────────────────────────────────────────────────
 function startW(){
-  if(G.wave>WAVES.length){if(Z.length===0)win();return;}
-  const w=WAVES[G.wave-1];waveA=true;
-  let q=[];w.forEach(z=>{for(let i=0;i<z.c;i++)q.push(z.t);});
+  if(G.wave>WAVES.length){if(zombies.length===0)win();return;}
+  waveA=true;
+  let q=[];WAVES[G.wave-1].forEach(z=>{for(let i=0;i<z.c;i++)q.push(z.t);});
   shf(q);
-  let sq=[];q.forEach(t=>{sq.push({t,r:Math.floor(Math.random()*ROWS),d:20+Math.random()*50});});
+  let sq=[];q.forEach(t=>{sq.push({t,r:Math.floor(Math.random()*ROWS),d:15+Math.random()*45});});
   sq.sort((a,b)=>a.d-b.d);G.sq=sq;
   log(`🌊 Wave ${G.wave}`);
 }
@@ -240,218 +325,136 @@ function startW(){
 // ─── UPDATE ──────────────────────────────────────────────────────────────
 function up(){
   if(G.phase==='over')return;G.frame++;
-
-  // sun drop
-  if(G.frame%260===0)SU.push(new PSun(20+Math.random()*(W-40),-10));
+  // auto sun
+  if(G.frame%250===0)dropSun(20+Math.random()*(window.innerWidth>500?480:300),-10);
 
   // plants
-  P.forEach(p=>{
-    if(p.type==='sun'&&p.t++>p.rate){p.t=0;SU.push(new PSun(p.x,p.y-15,p.y+8));}
+  plants.forEach(p=>{
+    if(p.type==='sun'&&p.t++>p.rate){p.t=0;const cell=document.querySelector(`.cell[data-r="${p.r}"][data-c="${p.c}"]`);if(cell){const cr=cell.getBoundingClientRect();const fr=$('field').getBoundingClientRect();dropSun(cr.left-fr.left+15,cr.top-fr.top+30);}}
     if((p.type==='pea'||p.type==='snow')&&p.t++>p.rate){
-      p.t=0;
-      if(Z.some(z=>z.r===p.r&&z.x>p.x))PE.push(new PPea(p.x+18,p.y,p.r,p.d,p.type));
+      p.t=0;if(zombies.some(z=>z.r===p.r&&z.x>p.c*60)){const cell=document.querySelector(`.cell[data-r="${p.r}"][data-c="${p.c}"]`);if(cell){const cr=cell.getBoundingClientRect();const fr=$('field').getBoundingClientRect();firePea(p.r,cr.left-fr.left+55,cr.top-fr.top+10,p.dmg,p.type);}}
     }
   });
 
   // peas
-  PE=PE.filter(p=>{p.x+=p.sp;if(p.x>W+15)return false;
-    for(let z of Z){if(z.r===p.r&&Math.abs(z.x-p.x)<20&&z.hp>0){z.hp-=p.d;if(p.ty==='snow')z.fz=90;return false;}}
+  const fw=$('field').offsetWidth;
+  peas=peas.filter(p=>{
+    if(!p.el.parentNode)return false;
+    const left=parseFloat(p.el.style.left);
+    if(left>105){p.el.remove();return false;}
+    // hit zombie?
+    let hit=false;
+    for(let z of zombies){
+      if(z.hp<=0)continue;
+      const zx=(z.x/fw*100);
+      if(z.r===p.r&&Math.abs(left-zx)<5){z.hp-=p.dmg;if(p.type==='snow')z.fz=90;hit=true;break;}
+    }
+    if(hit){p.el.remove();return false;}
+    p.x+=4;p.el.style.left=p.x+'px';
     return true;
   });
 
-  // suns on ground
-  SU=SU.filter(s=>{if(s.fg&&s.y<s.ty){s.y+=s.vy;s.vy+=.05;}else s.fg=false;s.lf--;return s.lf>0;});
+  // suns
+  suns=suns.filter(s=>{
+    if(!s.el.parentNode)return false;
+    if(s.fg&&parseFloat(s.el.style.top)<s.ty){s.vy+=.05;s.el.style.top=(parseFloat(s.el.style.top)+s.vy)+'px';}else s.fg=false;
+    s.lf--;
+    if(s.lf<=0){s.el.style.opacity='0';setTimeout(()=>{if(s.el.parentNode)s.el.remove();},300);return false;}
+    return true;
+  });
 
   // zombies
-  Z=Z.filter(z=>{
-    if(z.hp<=0){if(!z.eg)G.kills++;return false;}z.an+=.03;
-    if(z.fz>0){z.fz--;return true;}
-    z.eg=false;
-    for(let p of P){if(p.r===z.r&&Math.abs(z.x-p.x)<22){z.eg=true;z.et++;
-      if(z.et%30===0){p.hp-=z.dmg/2;if(p.hp<=0){const idx=P.indexOf(p);if(idx>=0){P.splice(idx,1);GR[p.r][p.c]=null;}}}
-    }return true;}
-    z.et=0;z.x-=z.sp;
-    if(z.x<0){z.eg=true;go();return false;}
+  zombies=zombies.filter(z=>{
+    if(z.hp<=0){if(z.el&&z.el.parentNode)z.el.remove();if(!z.eg)G.kills++;return false;}
+    if(z.fz>0)z.fz--;
+    z.eg=false;z.et=0;
+    // check eating
+    for(let p of plants){
+      if(p.r===z.r&&Math.abs(z.x-(p.c*60+30))<30){
+        z.eg=true;z.et++;
+        if(z.et%25===0){p.hp-=z.dmg/2;updatePlantHP(p);}
+        break;
+      }
+    }
+    if(!z.eg)z.x+=z.sp*(z.fz>0?.4:1);
+    if(z.x>fw)z.x=fw;
+    updateZombiePos(z);
+    if(z.x<0&&!z.eg){go();return false;}
     return true;
   });
-
-  P=P.filter(p=>p.hp>0);
 
   // spawn
   if(G.sq&&G.sq.length>0){
-    while(G.sq.length>0&&G.sq[0].d<=0){const s=G.sq.shift();Z.push(new PZomb(s.t,s.r));}
+    while(G.sq.length>0&&G.sq[0].d<=0){const s=G.sq.shift();spawnZ(s.t,s.r);}
     G.sq.forEach(s=>s.d--);
   }
-  if(!waveA&&Z.length===0&&(!G.sq||G.sq.length===0)){
-    if(G.wave<=WAVES.length){G.wave++;G.sun+=50;setTimeout(()=>startW(),800);}
-    else if(Z.length===0)win();
+  if(!waveA&&zombies.length===0&&(!G.sq||G.sq.length===0)){
+    if(G.wave<=WAVES.length){G.wave++;G.sun+=50;upPUI();setTimeout(()=>startW(),800);}
+    else if(zombies.length===0)win();
   }
   if(waveA&&G.sq&&G.sq.length===0)waveA=false;
 
   $('sunD').textContent=Math.floor(G.sun);
-  $('waveD').textContent=`Wave ${G.wave}/${WAVES.length}`;
+  $('waveD').textContent=`Wave ${G.wave}`;
   $('killD').textContent=G.kills;
-  upP();
 }
 
-// ─── RENDER ──────────────────────────────────────────────────────────────
-function draw(){
-  ctx.clearRect(0,0,W,H);
-  // lawn
-  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
-    ctx.fillStyle=(r+c)%2===0?'#4caf50':'#43a047';
-    ctx.fillRect(c*CW,r*CH,CW,CH);
-    ctx.strokeStyle='rgba(0,0,0,.06)';ctx.strokeRect(c*CW,r*CH,CW,CH);
-  }
-  // dark edge
-  const grd=ctx.createLinearGradient(W-30,0,W,0);
-  grd.addColorStop(0,'rgba(0,0,0,0)');grd.addColorStop(1,'rgba(0,0,0,.15)');
-  ctx.fillStyle=grd;ctx.fillRect(W-30,0,30,H);
-
-  // suns
-  SU.forEach(s=>{
-    ctx.shadowColor='#ffd700';ctx.shadowBlur=16;
-    // sun rays
-    const r=10+3*Math.sin(G.frame*.05);
-    for(let i=0;i<8;i++){const a=i/8*Math.PI*2+G.frame*.03;
-      ctx.fillStyle='rgba(255,215,0,.3)';ctx.beginPath();ctx.ellipse(s.x+Math.cos(a)*r*2,s.y+Math.sin(a)*r*2,r*.6,r*.3,a,0,Math.PI*2);ctx.fill();
-    }
-    ctx.fillStyle='#ffeb3b';ctx.beginPath();ctx.arc(s.x,s.y,r,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#fff8e1';ctx.beginPath();ctx.arc(s.x-2,s.y-2,r*.4,0,Math.PI*2);ctx.fill();
-    ctx.shadowBlur=0;
-  });
-
-  // plants
-  P.forEach(p=>{
-    const sc=.9+.03*Math.sin(p.t*.03);
-    // shadow
-    ctx.fillStyle='rgba(0,0,0,.1)';ctx.beginPath();ctx.ellipse(p.x+2,p.y+2,16,7,0,0,Math.PI*2);ctx.fill();
-    // sprite
-    if(p.type==='wall')SPR.drawWallnut(ctx,p.x,p.y,sc*1.1,p.hp,p.mh);
-    else if(p.type==='snow')SPR.drawSnowPea(ctx,p.x,p.y,sc);
-    else if(p.type==='sun')SPR.drawSunflower(ctx,p.x,p.y,sc);
-    else SPR.drawPeaShooter(ctx,p.x,p.y,sc);
-  });
-
-  // peas
-  PE.forEach(p=>{
-    ctx.shadowColor=p.ty==='snow'?'#4fc3f7':'#66bb6a';ctx.shadowBlur=8;
-    ctx.fillStyle=p.ty==='snow'?'#e3f2fd':'#81c784';
-    ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();
-    // trail
-    ctx.fillStyle=p.ty==='snow'?'rgba(227,242,253,.3)':'rgba(129,199,132,.3)';
-    ctx.beginPath();ctx.arc(p.x-8,p.y,3.5,0,Math.PI*2);ctx.fill();
-    ctx.shadowBlur=0;
-  });
-
-  // zombies
-  Z.forEach(z=>{
-    const sc=.85+.02*Math.sin(z.an*3);
-    // shadow
-    ctx.fillStyle='rgba(0,0,0,.12)';ctx.beginPath();ctx.ellipse(z.x+2,z.y+28*sc,15*sc,4*sc,0,0,Math.PI*2);ctx.fill();
-    // frozen glow
-    if(z.fz>0){ctx.shadowColor='#4fc3f7';ctx.shadowBlur=12;
-      ctx.fillStyle='rgba(79,195,247,.15)';ctx.beginPath();ctx.arc(z.x,z.y,22*sc,0,Math.PI*2);ctx.fill();
-      ctx.shadowBlur=0;
-    }
-    // sprite
-    SPR.drawZombie(ctx,z.x,z.y,sc,z.t);
-    // hp bar
-    const sh=z.hp/z.mh;
-    ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(z.x-18*sc,z.y-30*sc,36*sc,4*sc);
-    ctx.fillStyle=sh>.5?'#4caf50':sh>.25?'#ff9800':'#f44336';
-    ctx.fillRect(z.x-18*sc,z.y-30*sc,36*sc*sh,4*sc);
-  });
-
-  // mode highlight
-  if(G.sel>=0&&!G.over){
-    ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
-    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(!GR[r][c])ctx.strokeRect(c*CW,r*CH,CW,CH);
-    ctx.setLineDash([]);
-  }
-
-  // wave banner
-  if(waveA&&G.sq&&G.sq.length>3){
-    ctx.fillStyle='rgba(0,0,0,.45)';roundRect(ctx,150,145,240,36,8);ctx.fill();
-    ctx.fillStyle='#ff8800';ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText(`🌊 WAVE ${G.wave}`,270,163);
-  }
-}
-
-function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}
-
-// ─── INPUT ───────────────────────────────────────────────────────────────
-gc.addEventListener('click',e=>{
-  if(G.phase==='over')return;
-  const r=gc.getBoundingClientRect();
-  const x=(e.clientX-r.left)*(W/r.width),y=(e.clientY-r.top)*(H/r.height);
-
-  // collect sun
-  for(let i=SU.length-1;i>=0;i--){const s=SU[i];if(Math.abs(x-s.x)<18&&Math.abs(y-s.y)<18){G.sun+=s.v;SU.splice(i,1);return;}}
-
-  // place
-  if(G.sel>=0){
-    const c=Math.floor(x/CW),r=Math.floor(y/CH);
-    if(c>=0&&c<COLS&&r>=0&&r<ROWS&&!GR[r][c]){
-      const pt=PT[G.sel];
-      if(G.sun>=pt.cost){
-        G.sun-=pt.cost;const p=new PPlant(pt.id,r,c);P.push(p);GR[r][c]=p;
-        log(`🌱 ${pt.n} planted!`);
-      }else log('❌ Not enough sun!');
-    }
-  }
-});
-
-// ─── PICKER ──────────────────────────────────────────────────────────────
+// ─── UI ──────────────────────────────────────────────────────────────────
 function initP(){
-  const p=$('picker');
+  const pk=$('picker');pk.innerHTML='';
   PT.forEach((pt,i)=>{
-    const d=document.createElement('div');d.className='pcard'+(i===0?' on':'');
-    d.innerHTML=`<div class="hotk">${HOTKEYS[i]}</div><canvas id="pc${i}" width="70" height="38"></canvas><div class="pn">${pt.n}</div><div class="pc">☀️${pt.cost}</div>`;
-    d.onclick=()=>selP(i);d.id='pcd'+i;p.appendChild(d);
-    // draw mini sprite on picker
-    const c=document.getElementById('pc'+i),cx=c.getContext('2d');
-    cx.clearRect(0,0,70,38);
-    if(pt.id==='wall')SPR.drawWallnut(cx,35,22,.55,pt.hp,pt.hp);
-    else if(pt.id==='snow')SPR.drawSnowPea(cx,35,22,.55);
-    else if(pt.id==='sun')SPR.drawSunflower(cx,35,22,.55);
-    else SPR.drawPeaShooter(cx,35,22,.55);
+    const d=document.createElement('div');d.className='pc'+(i===0?' on':'');
+    d.innerHTML=`<div class="hk">${HK[i]}</div><div class="e">${pt.e}</div><div class="nm">${pt.n}</div><div class="co">☀️${pt.cost}</div>`;
+    d.onclick=()=>selP(i);pk.appendChild(d);
   });
   G.sel=0;
 }
+function selP(i){G.sel=i;document.querySelectorAll('.pc').forEach((d,j)=>d.className='pc'+(j===i?' on':''));}
+function upPUI(){document.querySelectorAll('.pc').forEach((d,i)=>{d.className='pc'+(i===G.sel?' on':'')+(G.sun<PT[i].cost?' no':'');});}
 
-function selP(i){G.sel=i;document.querySelectorAll('.pcard').forEach((d,j)=>d.className='pcard'+(j===i?' on':''));}
-function upP(){document.querySelectorAll('.pcard').forEach((d,i)=>{const pt=PT[i];d.className='pcard'+(i===G.sel?' on':'')+(G.sun<pt.cost?' no':'');});}
+document.addEventListener('keydown',e=>{const i=HK.indexOf(e.key);if(i>=0)selP(i);});
 
-document.addEventListener('keydown',e=>{
-  const idx=HOTKEYS.indexOf(e.key);
-  if(idx>=0&&idx<PT.length)selP(idx);
+// hover effect on cells
+document.addEventListener('mouseover',e=>{
+  const c=e.target.closest('.cell');
+  if(c&&G.sel>=0&&!grid[parseInt(c.dataset.r)][parseInt(c.dataset.c)]&&G.phase==='play')
+    c.classList.add('hover');
+  else if(c)c.classList.remove('hover');
 });
 
-// ─── OVERLAY ───────────────────────────────────────────────────────────────
-function go(){G.phase='over';
+// ─── OVERLAY ─────────────────────────────────────────────────────────────
+function go(){
+  G.phase='over';
   $('ovT').textContent='💀 GAME OVER';
   $('ovD').innerHTML=`Zombies ate your brains!<br>Waves: ${G.wave-1} | Kills: ${G.kills}`;
   $('overlay').classList.add('on');log('💀 Game Over!');
 }
-function win(){G.phase='over';
+function win(){
+  G.phase='over';
   $('ovT').textContent='🏆 VICTORY!';
-  $('ovD').innerHTML=`All waves cleared! Garden saved.<br>Total kills: ${G.kills} 🪦`;
-  $('overlay').classList.add('on');log('🏆 You win!');
+  $('ovD').innerHTML=`All waves cleared! Garden saved.<br>Total kills: ${G.kills}`;
+  $('overlay').classList.add('on');log('🏆 Victory!');
 }
 function rst(){
   G={sun:150,kills:0,wave:1,phase:'play',sel:0,frame:0,sq:[]};
-  P=[];Z=[];PE=[];SU=[];GR=Array.from({length:ROWS},()=>Array(COLS).fill(null));
-  waveA=false;$('overlay').classList.remove('on');
+  plants=[];zombies=[];peas=[];suns=[];
+  grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));
+  waveA=false;
+  zomEl.innerHTML='';peaEl.innerHTML='';sunEl.innerHTML='';
+  document.querySelectorAll('.cell').forEach(c=>c.innerHTML='');
+  $('overlay').classList.remove('on');
   log('🌱 New game!');selP(0);
   setTimeout(()=>startW(),500);
 }
 
 // ─── LOOP ────────────────────────────────────────────────────────────────
-function loop(){up();draw();requestAnimationFrame(loop);}
+function loop(){
+  up();
+  requestAnimationFrame(loop);
+}
 
-// ─── START ───────────────────────────────────────────────────────────────
-initP();rst();loop();
+// ─── INIT ────────────────────────────────────────────────────────────────
+buildField();initP();rst();loop();
 </script>
 </body>
 </html>
